@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>最终报价计算器</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+        --bg: #f6f7fb;
+        --card: #ffffff;
+        --primary: #2f6fed;
+        --muted: #6b7280;
+        --border: #e5e7eb;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 32px 16px 56px;
+        background: var(--bg);
+        color: #111827;
+      }
+      .notice {
+        display: none;
+        background: #fff7ed;
+        border: 1px solid #fed7aa;
+        color: #9a3412;
+        padding: 12px 14px;
+        border-radius: 10px;
+        margin-bottom: 16px;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .notice a {
+        color: #c2410c;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .container {
+        max-width: 980px;
+        margin: 0 auto;
+      }
+      header {
+        margin-bottom: 24px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 28px;
+      }
+      p {
+        margin: 0;
+        color: var(--muted);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 16px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+        box-shadow: 0 10px 20px rgba(15, 23, 42, 0.04);
+      }
+      .card h2 {
+        font-size: 16px;
+        margin: 0 0 12px;
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        margin-bottom: 6px;
+        color: #374151;
+      }
+      input,
+      select {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 14px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .hint {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 6px;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: #eff6ff;
+        color: #1d4ed8;
+        font-size: 12px;
+      }
+      .items {
+        display: grid;
+        gap: 8px;
+      }
+      .item {
+        display: grid;
+        grid-template-columns: minmax(140px, 1.2fr) minmax(0, 1fr) auto;
+        gap: 8px;
+        align-items: center;
+      }
+      .item button {
+        border: none;
+        background: #fee2e2;
+        color: #991b1b;
+        padding: 8px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .add {
+        margin-top: 10px;
+        border: 1px dashed var(--primary);
+        color: var(--primary);
+        background: transparent;
+        padding: 8px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .result {
+        font-size: 26px;
+        font-weight: 600;
+        margin-top: 8px;
+      }
+      .result small {
+        font-size: 14px;
+        color: var(--muted);
+        font-weight: 400;
+        margin-left: 8px;
+      }
+      .footer {
+        margin-top: 16px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="notice" id="previewNotice">
+        预览框内可能无法输入文本。建议点击
+        <a id="openStandalone" target="_blank" rel="noopener">在新窗口打开</a>
+        以获得完整交互体验。
+      </div>
+      <header>
+        <h1>最终报价计算器</h1>
+        <p>输入成本、运输与利润率，自动计算最终报价。</p>
+      </header>
+
+      <div class="grid">
+        <section class="card">
+          <h2>基础成本</h2>
+          <label for="productCost">产品成本价</label>
+          <input id="productCost" type="number" min="0" step="0.01" placeholder="例如 5000" />
+
+          <label for="domesticCost" style="margin-top: 12px">国内运输包装成本</label>
+          <input id="domesticCost" type="number" min="0" step="0.01" placeholder="例如 800" />
+        </section>
+
+        <section class="card">
+          <h2>国际段成本</h2>
+          <label for="intlType">国际段选择</label>
+          <select id="intlType">
+            <option value="fcl">整柜</option>
+            <option value="lcl">拼箱</option>
+            <option value="ddp">DDP</option>
+          </select>
+
+          <div id="fclPanel" style="margin-top: 12px">
+            <label for="fclCost">整柜总价</label>
+            <input id="fclCost" type="number" min="0" step="0.01" placeholder="例如 12000" />
+          </div>
+
+          <div id="lclPanel" style="margin-top: 12px; display: none">
+            <div class="pill">拼箱：计费吨单价 + 单证价 + 其他价（可增项）</div>
+            <div class="items" id="lclItems"></div>
+            <button class="add" type="button" data-target="lclItems">+ 增加项目</button>
+          </div>
+
+          <div id="ddpPanel" style="margin-top: 12px; display: none">
+            <div class="pill">DDP：请标注清不同类别</div>
+            <div class="items" id="ddpItems"></div>
+            <button class="add" type="button" data-target="ddpItems">+ 增加项目</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>利润率与汇率</h2>
+          <div class="row">
+            <div>
+              <label for="profit">利润率 (%)</label>
+              <input id="profit" type="number" min="0" max="99" step="0.1" placeholder="例如 20" />
+            </div>
+            <div>
+              <label for="exchange">汇率</label>
+              <input id="exchange" type="number" min="0" step="0.0001" placeholder="例如 7.2" />
+            </div>
+          </div>
+          <div class="hint">公式：（产品成本价 + 国内运输包装成本 + 国际运输成本）/（1 - 利润率）/ 汇率</div>
+        </section>
+
+        <section class="card">
+          <h2>最终报价</h2>
+          <div class="result" id="finalPrice">0.00 <small>已根据输入实时计算</small></div>
+          <div class="footer">提示：利润率请输入百分比，例如 20 表示 20%。</div>
+        </section>
+      </div>
+    </div>
+
+    <template id="itemTemplate">
+      <div class="item">
+        <input class="item-name" type="text" placeholder="项目名称" />
+        <input class="item-value" type="number" min="0" step="0.01" placeholder="金额" />
+        <button type="button" class="remove">删除</button>
+      </div>
+    </template>
+
+    <script>
+      const intlType = document.getElementById("intlType");
+      const fclPanel = document.getElementById("fclPanel");
+      const lclPanel = document.getElementById("lclPanel");
+      const ddpPanel = document.getElementById("ddpPanel");
+      const finalPrice = document.getElementById("finalPrice");
+      const template = document.getElementById("itemTemplate");
+      const previewNotice = document.getElementById("previewNotice");
+      const openStandalone = document.getElementById("openStandalone");
+
+      const defaultLclItems = ["计费吨单价", "单证价", "其他价"];
+      const defaultDdpItems = ["关税", "派送", "清关服务", "其他"];
+
+      const numberInputs = [
+        "productCost",
+        "domesticCost",
+        "fclCost",
+        "profit",
+        "exchange",
+      ].map((id) => document.getElementById(id));
+
+      const parseAmount = (value) => {
+        const parsed = parseFloat(value);
+        return Number.isFinite(parsed) ? parsed : 0;
+      };
+
+      const sumItems = (container) => {
+        return Array.from(container.querySelectorAll(".item-value")).reduce(
+          (sum, input) => sum + parseAmount(input.value),
+          0
+        );
+      };
+
+      const renderDefaultItems = (container, items) => {
+        container.innerHTML = "";
+        items.forEach((name) => addItem(container, name));
+      };
+
+      const addItem = (container, name = "") => {
+        const node = template.content.cloneNode(true);
+        node.querySelector(".item-name").value = name;
+        node.querySelector(".remove").addEventListener("click", (event) => {
+          event.currentTarget.closest(".item").remove();
+          update();
+        });
+        node.querySelector(".item-value").addEventListener("input", update);
+        node.querySelector(".item-name").addEventListener("input", update);
+        container.appendChild(node);
+      };
+
+      const updatePanels = () => {
+        const type = intlType.value;
+        fclPanel.style.display = type === "fcl" ? "block" : "none";
+        lclPanel.style.display = type === "lcl" ? "block" : "none";
+        ddpPanel.style.display = type === "ddp" ? "block" : "none";
+      };
+
+      const update = () => {
+        const product = parseAmount(numberInputs[0].value);
+        const domestic = parseAmount(numberInputs[1].value);
+        const profit = parseAmount(numberInputs[3].value) / 100;
+        const exchange = parseAmount(numberInputs[4].value);
+        let international = 0;
+
+        if (intlType.value === "fcl") {
+          international = parseAmount(numberInputs[2].value);
+        } else if (intlType.value === "lcl") {
+          international = sumItems(document.getElementById("lclItems"));
+        } else {
+          international = sumItems(document.getElementById("ddpItems"));
+        }
+
+        const base = product + domestic + international;
+        const safeProfit = profit >= 1 ? 0.99 : profit;
+        const divisor = 1 - safeProfit;
+        const result = divisor > 0 && exchange > 0 ? base / divisor / exchange : 0;
+
+        finalPrice.textContent = `${result.toFixed(2)}`;
+      };
+
+      intlType.addEventListener("change", () => {
+        updatePanels();
+        update();
+      });
+
+      numberInputs.forEach((input) => input.addEventListener("input", update));
+
+      document.querySelectorAll(".add").forEach((button) => {
+        button.addEventListener("click", () => {
+          const target = document.getElementById(button.dataset.target);
+          addItem(target);
+          update();
+        });
+      });
+
+      renderDefaultItems(document.getElementById("lclItems"), defaultLclItems);
+      renderDefaultItems(document.getElementById("ddpItems"), defaultDdpItems);
+      updatePanels();
+      update();
+
+      if (window.self !== window.top) {
+        openStandalone.href = window.location.href;
+        previewNotice.style.display = "block";
+      }
+    </script>
+  </body>
+</html>
